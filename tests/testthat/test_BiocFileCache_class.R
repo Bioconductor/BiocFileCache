@@ -243,6 +243,28 @@ test_that("bfcpath and bfcrpath works", {
     expect_identical(unname(.sql_get_fpath(bfc, "BFC7")), url)
 })
 
+test_that("bfcquery returns consistent column types for empty and non-empty results (#26)", {
+    bfc <- BiocFileCache(tempfile(), ask = FALSE)
+    file.create(fl <- tempfile())
+    bfcadd(bfc, "res1", fl)
+
+    nonempty <- bfcquery(bfc, "res1")
+    empty <- bfcquery(bfc, "no-such-resource")
+    expect_identical(NROW(nonempty), 1L)
+    expect_identical(NROW(empty), 0L)
+
+    expect_identical(class(nonempty[["create_time"]]),
+                      class(empty[["create_time"]]))
+    expect_identical(class(nonempty[["access_time"]]),
+                      class(empty[["access_time"]]))
+    expect_identical(class(empty[["create_time"]]), "character")
+    expect_identical(class(empty[["access_time"]]), "character")
+
+    ## This used to error with:
+    ## "Can't combine `create_time` <character> and `create_time` <double>."
+    expect_silent(dplyr::bind_rows(nonempty, empty))
+})
+
 test_that("bfcquery, bfcrpath allow regular expressions and exact matches", {
     bfc <- BiocFileCache(tempfile(), ask = FALSE)
     file.create(fl <- tempfile())
