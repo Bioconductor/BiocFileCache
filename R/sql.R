@@ -273,6 +273,16 @@ lock.env$status <- NA
 
         tbl <- tbl %>% collect
     }, finally={.sql_disconnect(info)})
+    ## RSQLite/dbplyr infer a column's R type from SQLite's declared
+    ## type affinity when the query matches 0 rows. The 'create_time'
+    ## and 'access_time' columns are declared DATETIME, which has
+    ## NUMERIC affinity, so an empty result reports them as double --
+    ## even though, when rows are present, they always hold character
+    ## timestamp strings. Coerce explicitly so callers get a
+    ## consistent type regardless of whether any rows matched. See
+    ## https://github.com/Bioconductor/BiocFileCache/issues/26
+    tbl$create_time <- as.character(tbl$create_time)
+    tbl$access_time <- as.character(tbl$access_time)
     class(tbl) <- c("tbl_bfc", class(tbl))
     tbl %>% dplyr::select(-id)
 }
